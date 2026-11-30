@@ -1957,6 +1957,7 @@ function headHTML(t){
     <div class="field" style="margin:0"><label for="dPrio">Prioridade</label><select class="inp" id="dPrio"><option value="">—</option>${Object.keys(PRIORITY_LABEL).map(k=>`<option value="${k}" ${t.priority===k?'selected':''}>${PRIORITY_LABEL[k]}</option>`).join('')}</select></div>
     <div class="field" style="margin:0"><label for="dAssign">Responsável pelo chamado</label><select class="inp" id="dAssign"><option value="">Não atribuído</option>${staffList.filter(u=>!u.disabled).map(u=>`<option value="${esc(u.user)}" ${t.assignedTo===u.user?'selected':''}>${esc(titleName(u.name))}</option>`).join('')}</select></div>
   </div>
+  <div class="field no-print" style="margin-top:8px"><label for="dCity">Cidade do chamado</label><select class="inp" id="dCity">${(() => { const opts = isAdmin() ? catalog.cities.slice() : catalog.cities.filter(c=>myCities().includes(c)); if(t.city && !opts.includes(t.city)) opts.unshift(t.city); return opts.map(c=>`<option value="${esc(c)}" ${t.city===c?'selected':''}>${esc(c)}${(!isAdmin()&&!myCities().includes(c))?' (fora das suas unidades)':''}</option>`).join(''); })()}</select></div>
   <p class="note" style="display:none" id="dWppNote">Atendimento registrado via WhatsApp — o relato do cliente é registrado uma única vez, na abertura do chamado; as atualizações seguintes são feitas por quem está atendendo.</p>
   <div class="no-print" style="margin-top:8px;display:flex;gap:18px;flex-wrap:wrap"><button class="linkbtn" id="dLink">Copiar link do chamado</button><button class="linkbtn" id="dPrint">Exportar em PDF</button>${me.role==='admin' ? `<button class="linkbtn" id="dDel" style="color:var(--red)">Excluir chamado</button>` : ''}</div>
   <button class="x no-print" aria-label="Fechar">${ic('x')}</button>`;
@@ -1985,6 +1986,13 @@ function renderHead(){
   if(prio) prio.onchange = async () => { try{ await store.patchTicket(t.id, { priority: prio.value || null }); }catch(_){ toast('Não foi possível atualizar.'); } };
   const assign = $('#dAssign', open.o);
   if(assign) assign.onchange = async () => { try{ await store.patchTicket(t.id, { assignedTo: assign.value || null }); }catch(_){ toast('Não foi possível atualizar.'); } };
+  const cityIn = $('#dCity', open.o);
+  if(cityIn) cityIn.onchange = async () => {
+    const nc = cityIn.value; if(!nc || nc === t.city) return;
+    cityIn.disabled = true;
+    try{ await store.patchTicket(t.id, { city: nc }); toast(`Chamado transferido para ${nc}.`); }
+    catch(_){ toast('Não foi possível transferir. Verifique se você tem acesso a essa unidade.'); cityIn.disabled = false; cityIn.value = t.city || ''; }
+  };
   const d = $('#dDel', open.o);
   if(d) d.onclick = () => confirmClick(d, 'Confirmar exclusão?', async () => { try{ await store.delTicket(t.id); open.o._close(); toast('Chamado excluído.'); }catch(_){ toast('Não foi possível excluir.'); } });
 }
